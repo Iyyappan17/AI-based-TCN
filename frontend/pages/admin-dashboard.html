@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | SCADA Smart Water System</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- Strobe Effect Container (hidden by default) -->
+  <div class="strobe-effect" id="strobe-effect" style="display:none;"></div>
+
+  <!-- Alert Overlay -->
+  <div class="alert-overlay" id="alert-overlay">
+    <div class="alert-modal">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-title">CRITICAL ALERT DETECTED</div>
+      <div class="alert-subtitle">Admin Response Required</div>
+      
+      <div class="alert-reasons" id="alert-reasons"></div>
+
+      <div class="alert-countdown-label">TIME REMAINING</div>
+      <div class="alert-countdown" id="alert-countdown">30</div>
+
+      <div class="alert-actions">
+        <button class="btn btn-danger" id="btn-safe-mode" onclick="activateSafeMode()">
+          🛡️ ACTIVATE SAFE MODE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Dashboard Layout -->
+  <div class="dashboard">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h2>🛡️ SCADA System</h2>
+        <div class="subtitle">D3 Cyber Defense</div>
+      </div>
+
+      <div class="sidebar-nav">
+        <div class="nav-item active" onclick="showSection('monitoring')" id="nav-monitoring">
+          <span class="icon">📡</span> Real-Time Monitoring
+        </div>
+        <div class="nav-item" onclick="showSection('charts')" id="nav-charts">
+          <span class="icon">📈</span> Analytics & Charts
+        </div>
+        <div class="nav-item" onclick="showSection('defense')" id="nav-defense">
+          <span class="icon">🛡️</span> D3 Defense Status
+        </div>
+        <div class="nav-item" onclick="showSection('notifications')" id="nav-notifications">
+          <span class="icon">📩</span> Notifications
+        </div>
+        <div class="nav-item" onclick="showSection('logs')" id="nav-logs">
+          <span class="icon">📜</span> System Logs
+        </div>
+        <div class="nav-item" onclick="showSection('hacker')" id="nav-hacker">
+          <span class="icon">🕵️</span> Hacker Activity
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-info" id="user-info">
+          <div class="avatar" id="user-avatar">A</div>
+          <div class="user-details">
+            <div class="name" id="user-name">Admin</div>
+            <div class="role">Administrator</div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="logout()" style="margin-top: 12px;">
+          🚪 Logout
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <h1>Admin Control Center</h1>
+        <div class="status-indicators">
+          <span class="mode-badge normal" id="system-mode-badge">🟢 Normal</span>
+          <span class="status-dot online" id="socket-status">Connected</span>
+        </div>
+      </div>
+
+      <!-- Section: Real-Time Monitoring -->
+      <section id="section-monitoring">
+        <div class="params-grid">
+          <div class="param-card normal" id="card-ph">
+            <div class="param-header">
+              <span class="label">pH Level</span>
+              <span class="icon">🧪</span>
+            </div>
+            <div class="param-value" id="val-ph">7.00<span class="unit">pH</span></div>
+            <div class="param-range">Safe: 6.0 – 8.5</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-ph" style="width:50%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-chlorine">
+            <div class="param-header">
+              <span class="label">Chlorine Level</span>
+              <span class="icon">💧</span>
+            </div>
+            <div class="param-value" id="val-chlorine">2.00<span class="unit">ppm</span></div>
+            <div class="param-range">Safe: 0.5 – 3.0 ppm</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-chlorine" style="width:40%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-tank">
+            <div class="param-header">
+              <span class="label">Tank Level</span>
+              <span class="icon">🏗️</span>
+            </div>
+            <div class="param-value" id="val-tank">65.0<span class="unit">%</span></div>
+            <div class="param-range">Safe: 10% – 90%</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-tank" style="width:65%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-pressure">
+            <div class="param-header">
+              <span class="label">Pressure</span>
+              <span class="icon">🔴</span>
+            </div>
+            <div class="param-value" id="val-pressure">75.0<span class="unit">PSI</span></div>
+            <div class="param-range">Safe: 30 – 120 PSI</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-pressure" style="width:50%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-temp">
+            <div class="param-header">
+              <span class="label">Temperature</span>
+              <span class="icon">🌡️</span>
+            </div>
+            <div class="param-value" id="val-temp">25.0<span class="unit">°C</span></div>
+            <div class="param-range">Safe: 10°C – 35°C</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-temp" style="width:50%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-flow">
+            <div class="param-header">
+              <span class="label">Flow Rate</span>
+              <span class="icon">🌊</span>
+            </div>
+            <div class="param-value" id="val-flow">120<span class="unit">L/min</span></div>
+            <div class="param-range">Safe: 50 – 300 L/min</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-flow" style="width:40%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-turbidity">
+            <div class="param-header">
+              <span class="label">Turbidity</span>
+              <span class="icon">🔬</span>
+            </div>
+            <div class="param-value" id="val-turbidity">1.50<span class="unit">NTU</span></div>
+            <div class="param-range">Safe: 0 – 4 NTU</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-turbidity" style="width:15%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-pump">
+            <div class="param-header">
+              <span class="label">Pump Status</span>
+              <span class="icon">⚡</span>
+            </div>
+            <div class="pump-toggle">
+              <div class="toggle-switch active" id="pump-toggle"></div>
+              <span class="toggle-label on" id="pump-label">RUNNING</span>
+            </div>
+            <div class="param-range" style="margin-top:10px;">Auto-controlled by system</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Charts -->
+      <section id="section-charts" style="display:none;">
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>📈 pH & Chlorine Levels</h3>
+            <canvas id="chart-ph-chlorine"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>📊 Pressure & Temperature</h3>
+            <canvas id="chart-pressure-temp"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>🌊 Tank Level & Flow Rate</h3>
+            <canvas id="chart-tank-flow"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>🔬 Water Quality (Turbidity)</h3>
+            <canvas id="chart-turbidity"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: D3 Defense Status -->
+      <section id="section-defense" style="display:none;">
+        <div class="defense-panel">
+          <div class="defense-card">
+            <div class="defense-icon">🔍</div>
+            <h4>Detection</h4>
+            <div class="defense-status active" id="defense-detection">ACTIVE</div>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">AI Engine Monitoring</p>
+          </div>
+          <div class="defense-card">
+            <div class="defense-icon">🎭</div>
+            <h4>Deception</h4>
+            <div class="defense-status standby" id="defense-deception">STANDBY</div>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">Decoy System Ready</p>
+          </div>
+          <div class="defense-card">
+            <div class="defense-icon">🛡️</div>
+            <h4>Defense</h4>
+            <div class="defense-status standby" id="defense-defense">STANDBY</div>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">Auto-Lock System</p>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom:16px;">
+          <h3 style="margin-bottom:16px;">🤖 AI Engine Statistics</h3>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:16px;">
+            <div>
+              <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Buffer Size</div>
+              <div style="font-size:1.5rem; font-weight:700; font-family:var(--font-mono); color:var(--neon-blue);" id="ai-buffer">0</div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Total Anomalies</div>
+              <div style="font-size:1.5rem; font-weight:700; font-family:var(--font-mono); color:var(--neon-amber);" id="ai-anomalies">0</div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Consecutive</div>
+              <div style="font-size:1.5rem; font-weight:700; font-family:var(--font-mono); color:var(--neon-red);" id="ai-consecutive">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="btn btn-danger btn-sm" onclick="manualSafeMode()">🛡️ Manual Safe Mode</button>
+          <button class="btn btn-success btn-sm" onclick="deactivateSafeMode()">✅ Deactivate Safe Mode</button>
+          <button class="btn btn-warning btn-sm" onclick="systemReset()">🔄 System Reset</button>
+        </div>
+      </section>
+
+      <!-- Section: Notifications -->
+      <section id="section-notifications" style="display:none;">
+        <div class="notification-panel" id="notifications-list">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="margin: 0;">📩 Notifications & SMS Alerts</h3>
+            <button class="btn btn-sm btn-danger" onclick="clearNotifications()" style="font-size:0.75rem;">🗑 Clear Alerts</button>
+          </div>
+          <div id="notification-items">
+            <p style="color:var(--text-muted); font-size:0.85rem;">No notifications yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: System Logs -->
+      <section id="section-logs" style="display:none;">
+
+        <!-- Log Statistics Bar -->
+        <div class="log-stats-bar">
+          <div class="log-stat-item" id="log-stat-total">
+            <span class="stat-icon">📊</span>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-total-count">0</span>
+              <span class="stat-label">Total Logs</span>
+            </div>
+          </div>
+          <div class="log-stat-item info" id="log-stat-info">
+            <span class="stat-icon">ℹ️</span>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-info-count">0</span>
+              <span class="stat-label">Info</span>
+            </div>
+          </div>
+          <div class="log-stat-item warning" id="log-stat-warning">
+            <span class="stat-icon">⚠️</span>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-warning-count">0</span>
+              <span class="stat-label">Warning</span>
+            </div>
+          </div>
+          <div class="log-stat-item critical" id="log-stat-critical">
+            <span class="stat-icon">🔴</span>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-critical-count">0</span>
+              <span class="stat-label">Critical</span>
+            </div>
+          </div>
+          <div class="log-stat-item danger" id="log-stat-danger">
+            <span class="stat-icon">🚨</span>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-danger-count">0</span>
+              <span class="stat-label">Danger</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Log Filters & Actions -->
+        <div class="log-section">
+          <div class="log-header">
+            <h3>📜 System Activity Logs</h3>
+            <div class="log-actions">
+              <div class="auto-refresh-toggle" id="auto-refresh-toggle" onclick="toggleAutoRefresh()" title="Toggle Auto-Refresh">
+                <span class="auto-refresh-dot" id="auto-refresh-dot"></span>
+                <span class="auto-refresh-label" id="auto-refresh-label">Live</span>
+              </div>
+              <button class="btn btn-sm btn-icon" onclick="refreshLogs()" title="Refresh">🔄</button>
+              <button class="btn btn-sm btn-icon" onclick="downloadLogsPDF()" title="Download PDF">📄</button>
+              <button class="btn btn-sm btn-icon" onclick="printLogs()" title="Print">🖨️</button>
+              <button class="btn btn-sm btn-danger" onclick="clearLogs()" style="font-size:0.75rem;">🗑 Clear</button>
+            </div>
+          </div>
+
+          <!-- Filter Controls -->
+          <div class="log-filter-bar">
+            <div class="log-search-wrapper">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="log-search-input" placeholder="Search logs..." class="log-search-input" oninput="debounceLogSearch()">
+            </div>
+            <div class="log-filters">
+              <select id="filter-role" class="log-filter-select" onchange="refreshLogs()">
+                <option value="">All Roles</option>
+                <option value="admin">Admin</option>
+                <option value="operator">Operator</option>
+                <option value="hacker">Hacker</option>
+                <option value="system">System</option>
+                <option value="ai-engine">AI Engine</option>
+              </select>
+              <select id="filter-severity" class="log-filter-select" onchange="refreshLogs()">
+                <option value="">All Severity</option>
+                <option value="info">Info</option>
+                <option value="warning">Warning</option>
+                <option value="critical">Critical</option>
+                <option value="danger">Danger</option>
+              </select>
+              <select id="filter-status" class="log-filter-select" onchange="refreshLogs()">
+                <option value="">All Status</option>
+                <option value="Normal">Normal</option>
+                <option value="Attack">Attack</option>
+                <option value="SafeMode">Safe Mode</option>
+                <option value="Deception">Deception</option>
+                <option value="Alert">Alert</option>
+              </select>
+              <button class="btn btn-sm btn-icon" onclick="resetLogFilters()" title="Reset Filters">✖</button>
+            </div>
+          </div>
+
+          <!-- Log Table -->
+          <div class="log-table-wrapper" id="log-table-wrapper">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th style="width:30px;"></th>
+                  <th>Timestamp</th>
+                  <th>Role</th>
+                  <th>User</th>
+                  <th>Action</th>
+                  <th>Status</th>
+                  <th>Severity</th>
+                </tr>
+              </thead>
+              <tbody id="log-table-body">
+                <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Loading logs...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="log-pagination">
+            <div class="pagination-info" id="pagination-info">Showing 0 of 0 logs</div>
+            <div class="pagination-controls">
+              <button class="btn btn-sm btn-icon" id="btn-prev-page" onclick="prevLogPage()" disabled title="Previous">◀</button>
+              <span class="pagination-page" id="pagination-page">Page 1</span>
+              <button class="btn btn-sm btn-icon" id="btn-next-page" onclick="nextLogPage()" disabled title="Next">▶</button>
+              <select id="page-size-select" class="log-filter-select" onchange="changePageSize()" style="width:auto; min-width:70px;">
+                <option value="25">25</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+                <option value="200">200</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Hacker Activity -->
+      <section id="section-hacker" style="display:none;">
+        <div class="hacker-panel">
+          <h3>🕵️ Hacker Activity Monitor</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin:8px 0 16px;">
+            Real-time tracking of attacker actions. All activity is silently logged.
+          </p>
+          <div id="hacker-activity-list">
+            <p style="color:var(--text-muted); font-size:0.85rem;">No hacker activity detected.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/charts.js"></script>
+  <script src="../js/alerts.js"></script>
+  <script src="../js/admin-dashboard.js"></script>
+</body>
+</html>

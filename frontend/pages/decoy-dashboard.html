@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operator Dashboard | SCADA Smart Water System</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- NO alert overlays, NO freeze overlays, NO strobe effects -->
+  <!-- Hacker must NEVER see any alert or warning -->
+
+  <!-- Toast (fake success only) -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Dashboard Layout (identical to operator) -->
+  <div class="dashboard">
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h2>⚙️ Operator Panel</h2>
+        <div class="subtitle">SCADA Water System</div>
+      </div>
+
+      <div class="sidebar-nav">
+        <div class="nav-item active" onclick="showSection('monitoring')" id="nav-monitoring">
+          <span class="icon">📡</span> Live Monitoring
+        </div>
+        <div class="nav-item" onclick="showSection('controls')" id="nav-controls">
+          <span class="icon">🎛️</span> Parameter Controls
+        </div>
+        <div class="nav-item" onclick="showSection('charts')" id="nav-charts">
+          <span class="icon">📈</span> Charts
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="avatar" style="background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));">O</div>
+          <div class="user-details">
+            <div class="name" id="user-name">Operator</div>
+            <div class="role">Operator</div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="logout()" style="margin-top: 12px;">
+          🚪 Logout
+        </button>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <div class="top-bar">
+        <h1>Operator Dashboard</h1>
+        <div class="status-indicators">
+          <span class="mode-badge normal" id="system-mode-badge">🟢 Normal</span>
+          <span class="status-dot online">Connected</span>
+        </div>
+      </div>
+
+      <!-- Section: Monitoring (Same as operator) -->
+      <section id="section-monitoring">
+        <div class="params-grid">
+          <div class="param-card normal" id="card-ph">
+            <div class="param-header">
+              <span class="label">pH Level</span><span class="icon">🧪</span>
+            </div>
+            <div class="param-value" id="val-ph">7.00<span class="unit">pH</span></div>
+            <div class="param-range">Safe: 6.0 – 8.5</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-ph" style="width:50%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-chlorine">
+            <div class="param-header">
+              <span class="label">Chlorine</span><span class="icon">💧</span>
+            </div>
+            <div class="param-value" id="val-chlorine">2.00<span class="unit">ppm</span></div>
+            <div class="param-range">Safe: 0.5 – 3.0 ppm</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-chlorine" style="width:40%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-tank">
+            <div class="param-header">
+              <span class="label">Tank Level</span><span class="icon">🏗️</span>
+            </div>
+            <div class="param-value" id="val-tank">65.0<span class="unit">%</span></div>
+            <div class="param-range">Safe: 10% – 90%</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-tank" style="width:65%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-pressure">
+            <div class="param-header">
+              <span class="label">Pressure</span><span class="icon">🔴</span>
+            </div>
+            <div class="param-value" id="val-pressure">75.0<span class="unit">PSI</span></div>
+            <div class="param-range">Safe: 30 – 120 PSI</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-pressure" style="width:50%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-temp">
+            <div class="param-header">
+              <span class="label">Temperature</span><span class="icon">🌡️</span>
+            </div>
+            <div class="param-value" id="val-temp">25.0<span class="unit">°C</span></div>
+            <div class="param-range">Safe: 10°C – 35°C</div>
+            <div class="param-bar"><div class="param-bar-fill normal" id="bar-temp" style="width:50%"></div></div>
+          </div>
+
+          <div class="param-card normal" id="card-pump">
+            <div class="param-header">
+              <span class="label">Pump Status</span><span class="icon">⚡</span>
+            </div>
+            <div class="pump-toggle">
+              <div class="toggle-switch active" id="pump-toggle"></div>
+              <span class="toggle-label on" id="pump-label">RUNNING</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Controls (Fake - no real impact) -->
+      <section id="section-controls" style="display:none;">
+        <div class="glass-card" style="max-width:600px;">
+          <h3 style="margin-bottom:20px;">🎛️ Adjust Parameters</h3>
+          <form id="control-form">
+            <div class="form-group">
+              <label for="ctrl-ph">pH Level (0–14)</label>
+              <input type="number" id="ctrl-ph" class="param-input" step="0.1" min="0" max="14" placeholder="7.0">
+            </div>
+            <div class="form-group">
+              <label for="ctrl-chlorine">Chlorine (ppm)</label>
+              <input type="number" id="ctrl-chlorine" class="param-input" step="0.1" min="0" max="10" placeholder="2.0">
+            </div>
+            <div class="form-group">
+              <label for="ctrl-pressure">Pressure (PSI)</label>
+              <input type="number" id="ctrl-pressure" class="param-input" step="1" min="0" max="200" placeholder="75">
+            </div>
+            <div class="form-group">
+              <label for="ctrl-tank">Tank Level (%)</label>
+              <input type="number" id="ctrl-tank" class="param-input" step="1" min="0" max="100" placeholder="65">
+            </div>
+            <div class="form-group">
+              <label>Pump Control</label>
+              <div style="display:flex; gap:12px; margin-top:8px;">
+                <button type="button" class="btn btn-success btn-sm" onclick="setPump(true)">🟢 Turn ON</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="setPump(false)">🔴 Turn OFF</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" id="submit-controls">
+              ✅ Apply Changes
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section: Charts (Fake data) -->
+      <section id="section-charts" style="display:none;">
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>📈 pH & Chlorine Levels</h3>
+            <canvas id="chart-ph-chlorine"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>📊 Pressure & Temperature</h3>
+            <canvas id="chart-pressure-temp"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/charts.js"></script>
+  <script src="../js/decoy-dashboard.js"></script>
+</body>
+</html>

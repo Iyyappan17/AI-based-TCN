@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login | SCADA Smart Water System</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <div class="login-logo">
+        <span class="icon">🔐</span>
+        <h1>Admin Control Center</h1>
+        <p>SCADA Smart Water System</p>
+      </div>
+
+      <div style="text-align: center;">
+        <span class="login-role-badge admin">🛡️ Admin Access</span>
+      </div>
+
+      <div class="error-message" id="error-msg"></div>
+
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" placeholder="Enter admin username" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="Enter password" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="login-btn">
+          🚀 Login to Dashboard
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 24px;">
+        <a href="../index.html" style="color: var(--text-muted); font-size: 0.82rem; text-decoration: none;">← Back to Home</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    initLoginForm('admin-login-form', '/api/auth/admin-login');
+  </script>
+</body>
+</html>
